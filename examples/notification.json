@@ -1,0 +1,8 @@
+[
+  {"id":"nt00","type":"tab","label":"通知中心测试"},
+  {"id":"nt01","type":"thingspanel-server","url":"managed"},
+  {"id":"nt02","type":"inject","z":"nt00","name":"手动提交","props":[{"p":"payload"}],"payload":"测试设备温度为 36°C","payloadType":"str","once":false,"x":110,"y":120,"wires":[["nt03"]]},
+  {"id":"nt03","type":"thingspanel-notification","z":"nt00","server":"nt01","groupId":"","subject":"温度提醒","name":"通知中心","x":330,"y":120,"wires":[["nt04"],["nt05"]]},
+  {"id":"nt04","type":"debug","z":"nt00","name":"已受理","complete":"payload","active":true,"tosidebar":true,"x":560,"y":80,"wires":[]},
+  {"id":"nt05","type":"debug","z":"nt00","name":"未确认或输入错误","complete":"payload","active":true,"tosidebar":true,"x":590,"y":160,"wires":[]}
+]

@@ -1,0 +1,57 @@
+<script type="text/javascript">
+RED.nodes.registerType('thingspanel-server', {
+  category:'config',
+  defaults:{url:{value:'',required:true}},
+  credentials:{key:{type:'password'}},
+  label:function(){return this.url || 'ThingsPanel'}
+})
+function telemetryDefinition(live) { return {
+  paletteLabel:live ? '设备上报' : '实时遥测',
+  category:'ThingsPanel',color:'#97D7CB',icon:'bridge.svg',
+  defaults:{name:{value:''},server:{type:'thingspanel-server',required:true},device:{value:'',required:live}},
+  inputs:live ? 0 : 1,outputs:1,
+  label:function(){return this.name || (live ? '设备上报' : '实时遥测')},
+  oneditprepare:function(){
+    const server = $('#node-input-server')
+    const list = $('#tp-devices')
+    function clearList() { list.empty().append($('<option>').val('').text('请选择设备')).hide() }
+    clearList()
+    server.on('change',clearList)
+    list.on('change',()=>$('#node-input-device').val(list.val()).trigger('change'))
+    $('#tp-load').on('click',function(){
+      const id = server.val()
+      clearList()
+      $.getJSON('thingspanel/devices/'+encodeURIComponent(id)).done(rows=>{
+        if(server.val() !== id) return
+        rows.forEach(row=>list.append($('<option>').val(row.id).text(row.name || row.id)))
+        list.val($('#node-input-device').val() || '').show()
+        RED.notify('已加载 '+rows.length+' 台已激活设备，请选择设备','info')
+      }).fail(()=>RED.notify('请先部署连接，再检查地址、密钥和设备权限','error'))
+    })
+  }
+} }
+RED.nodes.registerType('thingspanel-current', telemetryDefinition(false))
+RED.nodes.registerType('thingspanel-live', telemetryDefinition(true))
+</script>
+<script type="text/html" data-template-name="thingspanel-server">
+<div class="form-row"><label for="node-config-input-url">平台地址</label><input id="node-config-input-url" placeholder="https://iot.example.com"></div>
+<div class="form-row"><label for="node-config-input-key">API Key</label><input id="node-config-input-key" type="password"></div>
+</script>
+<script type="text/html" data-template-name="thingspanel-current">
+<div class="form-row"><label for="node-input-name">名称</label><input id="node-input-name"></div>
+<div class="form-row"><label for="node-input-server">平台</label><input id="node-input-server"></div>
+<div class="form-row"><label for="node-input-device">设备 ID</label><input id="node-input-device" placeholder="留空使用 msg.deviceId"></div>
+<div class="form-row"><button type="button" class="red-ui-button" id="tp-load">从已部署连接加载设备</button></div>
+<div class="form-row"><label for="tp-devices">选择设备</label><select id="tp-devices" style="width:70%"></select></div>
+</script>
+<script type="text/html" data-help-name="thingspanel-current">
+<p>每条输入触发一次查询。配置的设备 ID 优先，留空读取 msg.deviceId。输出 msg.payload 为平台返回的当前遥测，msg.deviceId 为设备 ID。错误可用 Catch 节点处理。</p>
+</script>
+<script type="text/html" data-template-name="thingspanel-live">
+<div class="form-row"><label for="node-input-name">名称</label><input id="node-input-name"></div>
+<div class="form-row"><label for="node-input-server">平台</label><input id="node-input-server"></div>
+<div class="form-row"><label for="node-input-device">设备 ID</label><input id="node-input-device" placeholder="请选择或填写设备 ID"></div>
+<div class="form-row"><button type="button" class="red-ui-button" id="tp-load">从已部署连接加载设备</button></div>
+<div class="form-row"><label for="tp-devices">选择设备</label><select id="tp-devices" style="width:70%"></select></div>
+</script>
+<script type="text/html" data-help-name="thingspanel-live"><p>通过 WebSocket 接收设备遥测。首次连接或重连可能收到当前快照。输出 msg.deviceId 和 msg.payload。</p></script>

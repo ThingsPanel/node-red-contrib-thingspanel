@@ -1,0 +1,40 @@
+<script type="text/javascript">
+RED.nodes.registerType('thingspanel-control',{
+  paletteLabel:'设备控制',
+  category:'ThingsPanel',color:'#97D7CB',icon:'bridge.svg',
+  defaults:{
+    name:{value:''},server:{type:'thingspanel-server',required:true},
+    device:{value:'',required:true},identify:{value:'',required:true},authorized:{value:false}
+  },
+  inputs:1,outputs:3,outputLabels:['设备已确认成功','未发送或明确失败','结果未确认'],
+  label:function(){return this.name || '设备控制'},
+  oneditprepare:function(){
+    const server = $('#node-input-server'), list = $('#tp-command-list')
+    server.on('change',()=>list.empty().hide())
+    list.on('change',()=>$('#node-input-device').val(list.val()).trigger('change'))
+    $('#tp-command-load').on('click',()=>{
+      const id = server.val()
+      list.empty().hide()
+      $.getJSON('thingspanel/devices/'+encodeURIComponent(id)).done(rows=>{
+        if(server.val() !== id) return
+        list.append($('<option>').val('').text('请选择设备'))
+        rows.forEach(row=>list.append($('<option>').val(row.id).text(row.name || row.id)))
+        list.show()
+      }).fail(()=>RED.notify('请检查已部署的平台连接和设备权限','error'))
+    })
+  }
+})
+</script>
+<script type="text/html" data-template-name="thingspanel-control">
+<div class="form-row"><label for="node-input-name">名称</label><input id="node-input-name"></div>
+<div class="form-row"><label for="node-input-server">平台</label><input id="node-input-server"></div>
+<div class="form-row"><label for="node-input-device">设备 ID</label><input id="node-input-device"></div>
+<div class="form-row"><button type="button" class="red-ui-button" id="tp-command-load">加载设备</button> <select id="tp-command-list" style="display:none"></select></div>
+<div class="form-row"><label for="node-input-identify">命令标识符</label><input id="node-input-identify" maxlength="255"></div>
+<div class="form-row"><label style="width:auto"><input style="width:auto" type="checkbox" id="node-input-authorized"> 允许向此设备下发命令</label></div>
+<p>启用后每条输入都会触发一次下发。请先检查上游，避免重复触发。</p>
+</script>
+<script type="text/html" data-help-name="thingspanel-control">
+<p>设备和命令固定在节点配置中。msg.payload 作为 JSON 参数，省略表示无参数。每次提交只发一次 POST，受理后只查询回执，约 31 秒后停止等待。</p>
+<p>三路依次为设备确认成功、未发送或明确失败、结果未确认。输出 msg.payload 包含 device_id、identify、status 和可用的 message_id。平台受理或代理收到消息均不能证明设备已执行。结果未确认时请核实设备，避免重复下发。</p>
+</script>

@@ -1,0 +1,87 @@
+[
+  {
+    "id": "a100",
+    "type": "tab",
+    "label": "ThingsPanel 实时遥测"
+  },
+  {
+    "id": "a101",
+    "type": "thingspanel-server",
+    "url": "managed"
+  },
+  {
+    "id": "a102",
+    "type": "inject",
+    "z": "a100",
+    "name": "查询一次",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "onceDelay": "0.1",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "once": false,
+    "x": 130,
+    "y": 100,
+    "wires": [
+      [
+        "a103"
+      ]
+    ]
+  },
+  {
+    "id": "a103",
+    "type": "thingspanel-current",
+    "z": "a100",
+    "server": "a101",
+    "device": "__DEVICE_ID__",
+    "x": 340,
+    "y": 100,
+    "wires": [
+      [
+        "a104"
+      ]
+    ]
+  },
+  {
+    "id": "a104",
+    "type": "debug",
+    "z": "a100",
+    "complete": "payload",
+    "active": true,
+    "tosidebar": true,
+    "x": 630,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "a105",
+    "type": "thingspanel-live",
+    "z": "a100",
+    "server": "a101",
+    "device": "__DEVICE_ID__",
+    "x": 340,
+    "y": 200,
+    "wires": [
+      [
+        "a106"
+      ]
+    ]
+  },
+  {
+    "id": "a106",
+    "type": "debug",
+    "z": "a100",
+    "complete": "payload",
+    "active": true,
+    "tosidebar": true,
+    "x": 630,
+    "y": 200,
+    "wires": []
+  }
+]

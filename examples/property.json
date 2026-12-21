@@ -1,0 +1,198 @@
+[
+  {
+    "id": "pr00",
+    "type": "tab",
+    "label": "属性读写"
+  },
+  {
+    "id": "pr01",
+    "type": "thingspanel-server",
+    "url": "managed"
+  },
+  {
+    "id": "in1",
+    "z": "pr00",
+    "type": "inject",
+    "name": "读取属性",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "",
+    "payloadType": "str",
+    "once": false,
+    "onceDelay": "0.1",
+    "crontab": "",
+    "repeat": "",
+    "topic": "",
+    "x": 120,
+    "y": 100,
+    "wires": [
+      [
+        "dev1"
+      ]
+    ]
+  },
+  {
+    "id": "dev1",
+    "z": "pr00",
+    "type": "thingspanel-property",
+    "server": "pr01",
+    "device": "__DEVICE_ID__",
+    "key": "demo_mode",
+    "mode": "read",
+    "name": "读取模式",
+    "authorized": false,
+    "x": 360,
+    "y": 100,
+    "wires": [
+      [
+        "out1"
+      ],
+      [
+        "out2"
+      ],
+      [
+        "out3"
+      ]
+    ]
+  },
+  {
+    "id": "out1",
+    "z": "pr00",
+    "type": "debug",
+    "active": true,
+    "tosidebar": true,
+    "name": "属性值",
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 650,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "in2",
+    "z": "pr00",
+    "type": "inject",
+    "name": "切换手动",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "manual",
+    "payloadType": "str",
+    "once": false,
+    "onceDelay": "0.1",
+    "crontab": "",
+    "repeat": "",
+    "topic": "",
+    "x": 120,
+    "y": 240,
+    "wires": [
+      [
+        "dev2"
+      ]
+    ]
+  },
+  {
+    "id": "dev2",
+    "z": "pr00",
+    "type": "thingspanel-property",
+    "server": "pr01",
+    "device": "__DEVICE_ID__",
+    "key": "demo_mode",
+    "mode": "write",
+    "name": "写入模式",
+    "authorized": false,
+    "x": 360,
+    "y": 240,
+    "wires": [
+      [
+        "out1"
+      ],
+      [
+        "out2"
+      ],
+      [
+        "out3"
+      ]
+    ]
+  },
+  {
+    "id": "out2",
+    "z": "pr00",
+    "type": "debug",
+    "active": true,
+    "tosidebar": true,
+    "name": "平台已受理",
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 650,
+    "y": 240,
+    "wires": []
+  },
+  {
+    "id": "in3",
+    "z": "pr00",
+    "type": "inject",
+    "name": "切换自动",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "auto",
+    "payloadType": "str",
+    "once": false,
+    "onceDelay": "0.1",
+    "crontab": "",
+    "repeat": "",
+    "topic": "",
+    "x": 120,
+    "y": 380,
+    "wires": [
+      [
+        "dev3"
+      ]
+    ]
+  },
+  {
+    "id": "dev3",
+    "z": "pr00",
+    "type": "thingspanel-property",
+    "server": "pr01",
+    "device": "__DEVICE_ID__",
+    "key": "demo_mode",
+    "mode": "write",
+    "name": "写入模式",
+    "authorized": false,
+    "x": 360,
+    "y": 380,
+    "wires": [
+      [
+        "out1"
+      ],
+      [
+        "out2"
+      ],
+      [
+        "out3"
+      ]
+    ]
+  },
+  {
+    "id": "out3",
+    "z": "pr00",
+    "type": "debug",
+    "active": true,
+    "tosidebar": true,
+    "name": "异常",
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 650,
+    "y": 380,
+    "wires": []
+  }
+]

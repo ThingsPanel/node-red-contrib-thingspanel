@@ -1,0 +1,50 @@
+<script type="text/javascript">
+RED.nodes.registerType('thingspanel-property',{
+  paletteLabel:'设备属性',
+  category:'ThingsPanel',color:'#97D7CB',icon:'bridge.svg',
+  defaults:{
+    name:{value:''},server:{type:'thingspanel-server',required:true},
+    device:{value:''},mode:{value:'read'},key:{value:''},authorized:{value:false}
+  },
+  inputs:1,outputs:3,outputLabels:['读取结果','平台已受理写入','失败或受理情况未知'],
+  label:function(){return this.name || '设备属性'},
+  oneditprepare:function(){
+    const mode = $('#node-input-mode')
+    function toggleWrite(){
+      const write = mode.val()==='write'
+      $('#tp-property-auth').toggle(write)
+      $('#node-input-device').attr('placeholder',write?'必须指定设备':'留空使用 msg.deviceId')
+      $('#node-input-key').attr('placeholder',write?'必须指定属性':'留空读取全部属性')
+    }
+    mode.on('change',toggleWrite)
+    toggleWrite()
+    const server = $('#node-input-server'), list = $('#tp-property-list')
+    server.on('change',()=>list.empty().hide())
+    list.on('change',()=>$('#node-input-device').val(list.val()).trigger('change'))
+    $('#tp-property-load').on('click',()=>{
+      const id = server.val()
+      list.empty().hide()
+      $.getJSON('thingspanel/devices/'+encodeURIComponent(id)).done(rows=>{
+        if(server.val() !== id) return
+        list.append($('<option>').val('').text('请选择设备'))
+        rows.forEach(row=>list.append($('<option>').val(row.id).text(row.name || row.id)))
+        list.show()
+      }).fail(()=>RED.notify('请检查已部署的平台连接和设备权限','error'))
+    })
+  }
+})
+</script>
+<script type="text/html" data-template-name="thingspanel-property">
+<div class="form-row"><label for="node-input-name">名称</label><input id="node-input-name"></div>
+<div class="form-row"><label for="node-input-server">平台</label><input id="node-input-server"></div>
+<div class="form-row"><label for="node-input-device">设备 ID</label><input id="node-input-device"></div>
+<div class="form-row"><button type="button" class="red-ui-button" id="tp-property-load">加载设备</button> <select id="tp-property-list" style="display:none"></select></div>
+<div class="form-row"><label for="node-input-mode">操作</label><select id="node-input-mode"><option value="read">读取平台已存属性</option><option value="write">写入设备属性</option></select></div>
+<div class="form-row"><label for="node-input-key">属性标识符</label><input id="node-input-key" maxlength="255"></div>
+<div id="tp-property-auth" class="form-row"><label style="width:auto"><input style="width:auto" type="checkbox" id="node-input-authorized"> 允许每条输入向此设备写入指定属性</label></div>
+</script>
+<script type="text/html" data-help-name="thingspanel-property">
+<p>默认只读，设备 ID 可由 msg.deviceId 提供。第一路 msg.payload 为平台已保存的属性数组，可按属性标识符筛选。仅访问当前租户已激活的设备。</p>
+<p>写入须固定设备和属性，并勾选授权。msg.payload 为字符串、布尔值或数字。第二路 accepted 表示平台受理。平台未返回可关联的回执编号，无法确认设备是否执行。</p>
+<p>第三路包含失败和受理情况未知的结果。请检查 msg.payload.status。节点不会自动重发，请勿将未知结果直接接回写入节点。</p>
+</script>

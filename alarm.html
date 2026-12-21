@@ -1,0 +1,45 @@
+<script type="text/javascript">
+RED.nodes.registerType('thingspanel-alarm', {
+  paletteLabel:'告警与恢复',
+  category:'ThingsPanel', color:'#FFD6AB', icon:'alert.svg',
+  defaults:{
+    name:{value:''}, server:{type:'thingspanel-server',required:true},
+    device:{value:''}, interval:{value:10,required:true,validate:function(v){
+      return Number.isInteger(Number(v)) && v>=2 && v<=3600
+    }}
+  },
+  inputs:0, outputs:1,
+  oneditprepare:function(){
+    const server = $('#node-input-server')
+    const list = $('#tp-alarm-devices')
+    function clearList() { list.empty().append($('<option>').val('').text('请选择设备')).hide() }
+    clearList()
+    server.on('change',clearList)
+    list.on('change',()=>$('#node-input-device').val(list.val()).trigger('change'))
+    $('#tp-alarm-load').on('click',function(){
+      const id = server.val()
+      clearList()
+      $.getJSON('thingspanel/devices/'+encodeURIComponent(id)).done(rows=>{
+        if(server.val() !== id) return
+        rows.forEach(row=>list.append($('<option>').val(row.id).text(row.name || row.id)))
+        list.val($('#node-input-device').val() || '').show()
+        RED.notify('已加载 '+rows.length+' 台已激活设备，请选择设备','info')
+      }).fail(()=>RED.notify('请先部署连接，再检查地址、密钥和设备权限','error'))
+    })
+  },
+  label:function(){return this.name || '告警与恢复'}
+})
+</script>
+<script type="text/html" data-template-name="thingspanel-alarm">
+<div class="form-row"><label for="node-input-server">平台连接</label><input id="node-input-server"></div>
+<div class="form-row"><label for="node-input-device">设备 ID</label><input id="node-input-device" placeholder="留空监听全部可见设备"></div>
+<div class="form-row"><button type="button" class="red-ui-button" id="tp-alarm-load">从已部署连接加载设备</button></div>
+<div class="form-row"><label for="tp-alarm-devices">选择设备</label><select id="tp-alarm-devices" style="width:70%"></select></div>
+<div class="form-row"><label for="node-input-interval">轮询秒数</label><input type="number" min="2" max="3600" id="node-input-interval"></div>
+<div class="form-row"><label for="node-input-name">名称</label><input id="node-input-name"></div>
+</script>
+<script type="text/html" data-help-name="thingspanel-alarm">
+<p>首次成功读取只记录起点。随后按时间从早到晚逐条输出新增告警历史，按记录 ID 去重。</p>
+<p>msg.payload 是原始历史记录，包含 id、alarm_status、create_at 和 alarm_device_list。状态 N 表示恢复，msg.event 为 recovery，其他状态为 alarm。msg.topic 为 thingspanel/recovery 或 thingspanel/alarm。</p>
+<p>每轮读取最新 50 条，轮询间隔 2 至 3600 秒。重启或重新部署后重新记录起点。停机、网络中断、高频突发、相同时间记录跨页或迟到数据均可能造成遗漏。仅用于辅助联动，需要完整历史时请核对平台记录。</p>
+</script>
