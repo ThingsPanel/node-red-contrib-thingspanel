@@ -5,7 +5,7 @@ RED.nodes.registerType('thingspanel-notification',{
     name:{value:''},server:{type:'thingspanel-server',required:true},
     groupId:{value:'',required:true},subject:{value:'',required:true}
   },
-  inputs:1,outputs:2,outputLabels:['已受理','未确认或输入错误'],
+  inputs:1,outputs:2,outputLabels:['已受理','已拒绝或未确认'],
   label:function(){return this.name || '通知中心'}
 })
 </script>
@@ -17,6 +17,13 @@ RED.nodes.registerType('thingspanel-notification',{
 </script>
 <script type="text/html" data-help-name="thingspanel-notification">
   <p>向指定的授权通知组提交纯文本消息。每次触发都可能产生真实通知。</p>
-  <p>输入 msg.payload 为 1 至 2000 字正文，msg._msgid 为事件 ID。通知组与标题取自节点配置。</p>
-  <p>上方输出 accepted 仅代表已受理。下方输出 invalid_input 或 unknown。请在通知中心核实送达情况，避免重复发送。</p>
+  <p>输入 msg.payload 为 1 至 2000 字正文，msg._msgid 为事件 ID。通知组与标题取自节点配置。在使用通知策略的版本中，通知组 ID 填写已发布的直接通知策略 ID。</p>
+  <p>上方输出 <code>msg.payload.status = accepted</code> 表示平台已受理。回执包含事件 ID 和平台返回的 <code>notificationId</code>（如有），请在通知中心核实送达情况。</p>
+  <p>下方输出保留 <code>eventId</code>。根据 <code>msg.payload.status</code> 处理异常。</p>
+  <ul>
+    <li><code>invalid_input</code> 检查输入及配置。<code>forbidden</code> 检查实例和策略授权。</li>
+    <li><code>conflict</code> 核对重复事件 ID。<code>rejected</code> 检查策略配置。</li>
+    <li><code>unavailable</code> 检查通知服务。<code>timeout</code> 或 <code>unknown</code> 表示受理情况未确认。</li>
+  </ul>
+  <p>节点不自动重试。手动再次提交前请先核查通知记录。</p>
 </script>

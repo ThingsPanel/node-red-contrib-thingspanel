@@ -39,3 +39,18 @@ Secure the editor with authentication, HTTPS and a persistent credentialSecret. 
 Run `npm ci` then `npm test` in this directory. Tests use local fixtures.
 
 On community builds using notification policies, enter the published direct policy ID in the node’s **通知组 ID** field. See the [temperature alert tutorial](https://thingspanel.io/docs/user-guide/tenant-operation-manual/automation/node-red).
+
+## Notification receipts
+
+The node posts plain text from `msg.payload` (1–2,000 characters) and the event ID from `msg._msgid` (up to 128 characters) to `POST /api/v1/applications/node-red/notifications`. The upper output requires an `accepted` receipt with a matching event ID. The output payload includes `status`, `eventId` and the platform’s `notificationId` when available. Check delivery separately in Notification Center.
+
+In 0.1.4 the lower output reports the following values in `msg.payload.status` alongside `eventId`. The node never retries automatically.
+
+| Status | Next step |
+| --- | --- |
+| `invalid_input` (local validation or 400) | Check the connection, policy ID, subject, text and event ID. |
+| `forbidden` (403) | Verify instance and policy permissions. |
+| `conflict` (409) | Check the existing event before reusing an ID. |
+| `rejected` (422) | Check the published policy configuration. |
+| `unavailable` (503) | Check notification service availability. |
+| `timeout` or `unknown` (502, transport error or unverified receipt) | Look up the event before submitting again. The first request may have succeeded. |

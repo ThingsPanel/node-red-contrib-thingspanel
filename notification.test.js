@@ -46,3 +46,55 @@ test('notification rejects invalid text, event ID and configuration before submi
     assert.equal(output[1].payload.status,'invalid_input')
   }
 })
+
+test('notification includes only the correlated notification ID, never raw service details',async()=>{
+  const {output}=await run(msg,{status:'accepted',eventId:'123',notificationId:'n-1',message:'private'})
+  assert.deepEqual(output[0].payload,{status:'accepted',eventId:'123',notificationId:'n-1'})
+  const mismatch=await run(msg,{status:'accepted',eventId:'other',notificationId:'n-2'})
+  assert.deepEqual(mismatch.output[1].payload,{status:'unknown',eventId:'123'})
+})
+
+test('server and notification node preserve safe error categories without retrying',async t=>{
+  const types={}
+  const events=new EventEmitter()
+  let server, label, outcome
+  const RED={
+    nodes:{
+      registerType(name,fn){types[name]=fn},
+      createNode(node){
+        node.on=events.on.bind(events)
+        node.status=state=>{label=state.text}
+        node.credentials={key:'private'}
+      },
+      getNode(){return server}
+    },
+    httpAdmin:{get(){}},auth:{needsPermission(){}}
+  }
+  require('./thingspanel')(RED)
+  require('./notification')(RED)
+  server=new types['thingspanel-server']({url:'http://localhost'})
+  server.type='thingspanel-server'
+  new types['thingspanel-notification']({server:'s',groupId:'local',subject:'温度'})
+  const request=t.mock.method(globalThis,'fetch',async()=>outcome())
+  const check=async (expected,respond)=>{
+    outcome=respond
+    const before=request.mock.callCount()
+    const sent=[]
+    let done=0
+    await events.listeners('input')[0](msg,row=>sent.push(row),()=>done++)
+    assert.equal(request.mock.callCount(),before+1)
+    assert.equal(done,1)
+    assert.equal(sent.length,1)
+    assert.equal(sent[0][0],null)
+    assert.deepEqual(sent[0][1].payload,{status:expected,eventId:'123'})
+    assert.doesNotMatch(JSON.stringify([sent,label]),/private/)
+    assert.match(label,/[一-龥]/)
+  }
+  for (const [code,status] of [[400,'invalid_input'],[403,'forbidden'],[409,'conflict'],
+    [422,'rejected'],[503,'unavailable'],[502,'unknown'],[500,'unknown']]) {
+    await check(status,()=>new Response('private',{status:code}))
+    await check(status,()=>Response.json({code,message:'private',data:{status:'accepted',eventId:'123'}}))
+  }
+  await check('timeout',()=>{throw new DOMException('private','TimeoutError')})
+  await check('unknown',()=>{throw Error('private')})
+})

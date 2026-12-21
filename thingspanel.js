@@ -36,8 +36,8 @@ module.exports = function (RED) {
       const method = options.method || 'GET'
       const headers = {}
       let payload
+      const notification = path === 'applications/node-red/notifications' && method === 'POST'
       if (method !== 'GET') {
-        const notification = path === 'applications/node-red/notifications'
         if (method !== 'POST' || (!notification && !['command/datas/pub','attribute/datas/pub'].includes(path))) throw Error('不支持的写入请求')
         const allowed = path === 'attribute/datas/pub' ? process.env.TP_PROPERTY_DEVICES : process.env.TP_CONTROL_DEVICES
         if (!notification && managed && (!options.body?.device_id || !(allowed || '').split(',').includes(options.body.device_id))) {
@@ -47,17 +47,28 @@ module.exports = function (RED) {
         payload = JSON.stringify(options.body)
       }
       const {url, key} = connection()
+      const signal = AbortSignal.timeout(10000)
       let response
       try {
         response = await fetch(url.origin + '/api/v1/' + path, {
-          method, body:payload, headers: { ...headers, 'x-api-key': key }, redirect: 'error', signal: AbortSignal.timeout(10000)
+          method, body:payload, headers: { ...headers, 'x-api-key': key }, redirect: 'error', signal
         })
-      } catch { throw Error('平台连接失败或超时') }
-      if (!response.ok) throw Error('平台 HTTP ' + response.status)
+      } catch (err) {
+        if (notification && (signal.aborted || err?.name === 'TimeoutError')) throw Object.assign(Error('通知请求超时'), {code:'TIMEOUT'})
+        throw Error('平台连接失败或超时')
+      }
+      if (!response.ok) {
+        const error = Error('平台 HTTP ' + response.status)
+        if (notification) error.statusCode = response.status
+        throw error
+      }
       const body = await response.json().catch(() => null)
+      if (notification && !body && signal.aborted) throw Object.assign(Error('通知请求超时'), {code:'TIMEOUT'})
       if (body?.code === 200 && method === 'POST' && path === 'attribute/datas/pub') return body.data ?? null
       if (body?.code !== 200 || !Object.hasOwn(body, 'data')) {
-        throw Error('平台返回异常' + (Number.isInteger(body?.code) ? ' ' + body.code : ''))
+        const error = Error('平台返回异常' + (Number.isInteger(body?.code) ? ' ' + body.code : ''))
+        if (notification && Number.isInteger(body?.code)) error.statusCode = body.code
+        throw error
       }
       return body.data
     }

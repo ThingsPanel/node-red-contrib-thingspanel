@@ -28,10 +28,21 @@ Node.js 20+，Node-RED 4。进入 Node-RED 用户目录，执行 `npm install /�
 
 examples/property.json 可导入属性读写示例。选择授权设备和实际属性名。读取返回已存属性列表。写入需固定设备、属性和授权开关，托管部署再通过 TP_PROPERTY_DEVICES 限制设备。节点只接收单个字符串、布尔值或有限数字。写入后第二个出口表示平台受理，设备回报后再读取确认。默认关闭写入，示例中的 demo_mode 仅适用于联调模拟器。
 
-### 通知中心（0.1.3）
+### 通知中心（0.1.4）
 
 导入 examples/notification.json，选择平台，填写后台已授权的测试策略 ID（最多 128 字）和固定标题（最多 120 字）。先确认通知组只连接本地测试通道，再部署并点击「手动提交」。示例不自动触发。
 
-节点将 msg.payload 纯文本（最多 2000 字）和 msg._msgid 事件标识（最多 128 字）连同固定配置提交至 POST /api/v1/applications/node-red/notifications。仅上方输出的 accepted 表示平台已受理，实际送达情况需查询通知中心。下方 invalid_input 表示未提交，unknown 表示未获有效回执，请先核查再操作。节点不自动重试。
+节点将 msg.payload 纯文本（最多 2000 字）和 msg._msgid 事件标识（最多 128 字）连同固定配置提交至 POST /api/v1/applications/node-red/notifications。仅上方输出的 accepted 表示平台已受理，实际送达情况需查询通知中心。回执中 eventId 须与请求一致。平台返回 notificationId 时，节点会在 msg.payload.notificationId 中保留该 ID。
+
+下方输出包含 eventId 和下表中的 msg.payload.status。节点不自动重试。
+
+| 状态 | 建议处理 |
+| --- | --- |
+| invalid_input（本地检查或 400） | 核对平台、策略 ID、标题、正文及事件 ID。 |
+| forbidden（403） | 检查实例密钥和策略授权。 |
+| conflict（409） | 核查同一事件 ID 的已有记录。 |
+| rejected（422） | 检查已发布的策略配置。 |
+| unavailable（503） | 检查通知服务是否可用。 |
+| timeout 或 unknown（502、连接异常、无有效回执） | 平台可能已受理，重新提交前先核查通知记录。 |
 
 在新版社区平台上，节点的「通知组 ID」填写已发布的直接通知策略 ID。参见[高温提醒教程](https://thingspanel.io/zh-Hans/docs/user-guide/tenant-operation-manual/automation/node-red)。
