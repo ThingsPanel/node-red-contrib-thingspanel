@@ -75,14 +75,19 @@ module.exports = function (RED) {
   }
   RED.nodes.registerType('thingspanel-server', Server, { credentials: { key: { type: 'password' } } })
 
-  RED.httpAdmin.get('/thingspanel/devices/:id', RED.auth.needsPermission('flows.write'), async (req, res) => {
-    const server = RED.nodes.getNode(req.params.id)
-    if (server?.type !== 'thingspanel-server') return res.sendStatus(404)
-    try {
-      const devices = await server.read('device/tenant/list')
-      res.json((devices ?? []).map(({ id, name }) => ({ id, name })))
-    } catch { res.sendStatus(502) }
-  })
+  for (const [route,path] of [
+    ['devices','device/tenant/list'],
+    ['notification-policies','applications/node-red/notification-policies']
+  ]) {
+    RED.httpAdmin.get('/thingspanel/'+route+'/:id', RED.auth.needsPermission('flows.write'), async (req, res) => {
+      const server = RED.nodes.getNode(req.params.id)
+      if (server?.type !== 'thingspanel-server') return res.sendStatus(404)
+      try {
+        const rows = await server.read(path)
+        res.json((rows ?? []).map(({id,name})=>({id,name})))
+      } catch { res.sendStatus(502) }
+    })
+  }
 
   function Current(config) {
     RED.nodes.createNode(this, config)

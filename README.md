@@ -38,7 +38,7 @@ Secure the editor with authentication, HTTPS and a persistent credentialSecret. 
 
 Run `npm ci` then `npm test` in this directory. Tests use local fixtures.
 
-On community builds using notification policies, enter the published direct policy ID in the node’s **通知组 ID** field. See the [temperature alert tutorial](https://thingspanel.io/docs/user-guide/tenant-operation-manual/automation/node-red).
+Choose a published direct policy under **通知策略**. The managed connection and a single available policy are preselected. Existing groupId settings are retained. Check recipients before deploying. See the [temperature alert tutorial](https://thingspanel.io/docs/user-guide/tenant-operation-manual/automation/node-red).
 
 ## Notification receipts
 

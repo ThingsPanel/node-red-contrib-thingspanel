@@ -6,18 +6,56 @@ RED.nodes.registerType('thingspanel-notification',{
     groupId:{value:'',required:true},subject:{value:'',required:true}
   },
   inputs:1,outputs:2,outputLabels:['已受理','已拒绝或未确认'],
+  oneditprepare:function(){
+    const server = $('#node-input-server')
+    const group = $('#node-input-groupId')
+    const list = $('#tp-policy')
+    const hint = $('#tp-policy-hint')
+    let previous = this.server || ''
+    let request = 0
+    if (!previous && RED.nodes.node('tp-platform')?.url === 'managed') server.val('tp-platform')
+    list.on('change',()=>group.val(list.val()).trigger('change'))
+    function load(){
+      const id = server.val()
+      const seq = ++request
+      if (previous && previous !== id) group.val('').trigger('change')
+      previous = id
+      list.empty().append($('<option>').val('').text('请选择通知策略')).hide()
+      group.show()
+      hint.text('请先选择已部署的平台连接')
+      if (!id || id === '_ADD_') return
+      hint.text('正在读取可用策略…')
+      $.getJSON('thingspanel/notification-policies/'+encodeURIComponent(id)).done(rows=>{
+        if (seq !== request || !list[0].isConnected) return
+        const current = group.val()
+        if (!rows.length) return hint.text('暂无可用策略，请在通知中心发布直接通知策略。')
+        rows.forEach(row=>list.append($('<option>').val(row.id).text(row.name || row.id)))
+        if (current && !rows.some(row=>row.id === current)) {
+          list.append($('<option>').val(current).text('原策略（请核对） '+current))
+        }
+        list.show().val(current || (rows.length===1 ? rows[0].id : '')).trigger('change')
+        group.hide()
+        hint.text('部署前请核对所选策略的收件人。')
+      }).fail(()=>{
+        if (seq === request) hint.text('读取失败，请检查连接或手动填写策略 ID。')
+      })
+    }
+    server.on('change',load)
+    load()
+  },
   label:function(){return this.name || '通知中心'}
 })
 </script>
 <script type="text/html" data-template-name="thingspanel-notification">
   <div class="form-row"><label for="node-input-server">平台</label><input type="text" id="node-input-server"></div>
-  <div class="form-row"><label for="node-input-groupId">通知组 ID</label><input type="text" id="node-input-groupId" placeholder="已授权的通知组"></div>
+  <div class="form-row"><label for="tp-policy">通知策略</label><select id="tp-policy" style="width:70%"></select><input type="text" id="node-input-groupId" placeholder="已授权的直接通知策略 ID"></div>
+  <div class="form-tips" id="tp-policy-hint"> </div>
   <div class="form-row"><label for="node-input-subject">标题</label><input type="text" id="node-input-subject" placeholder="例如 设备温度过高"></div>
   <div class="form-row"><label for="node-input-name">名称</label><input type="text" id="node-input-name" placeholder="通知中心"></div>
 </script>
 <script type="text/html" data-help-name="thingspanel-notification">
   <p>向指定的授权通知组提交纯文本消息。每次触发都可能产生真实通知。</p>
-  <p>输入 msg.payload 为 1 至 2000 字正文，msg._msgid 为事件 ID。通知组与标题取自节点配置。在使用通知策略的版本中，通知组 ID 填写已发布的直接通知策略 ID。</p>
+  <p>输入 msg.payload 为 1 至 2000 字正文，msg._msgid 为事件 ID。通知组与标题取自节点配置。选择已发布的直接通知策略。</p>
   <p>上方输出 <code>msg.payload.status = accepted</code> 表示平台已受理。回执包含事件 ID 和平台返回的 <code>notificationId</code>（如有），请在通知中心核实送达情况。</p>
   <p>下方输出保留 <code>eventId</code>。根据 <code>msg.payload.status</code> 处理异常。</p>
   <ul>

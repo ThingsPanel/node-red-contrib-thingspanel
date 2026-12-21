@@ -9,6 +9,7 @@ test('实时遥测与设备选择', { timeout: 10000 }, async t => {
   const api = http.createServer((req,res)=>{
     calls.push([req.method, req.url, req.headers['x-api-key']])
     if(req.url.endsWith('/bad')) return res.writeHead(401).end('secret')
+    if(req.url.endsWith('/notification-policies')) return res.end(JSON.stringify({code:200,data:[{id:'g',name:'运维',private:true}]}))
     const data = req.url.endsWith('/list') ? [{id:'d1',name:'测试',extra:true}] : [{value:0}]
     res.end(JSON.stringify({code:200,data}))
   })
@@ -32,9 +33,12 @@ test('实时遥测与设备选择', { timeout: 10000 }, async t => {
   assert.deepEqual(msg.payload,[{value:0}])
   assert.ok(!JSON.stringify(msg).includes('secret'))
   await helper.request().get('/thingspanel/devices/s').expect(200,[{id:'d1',name:'测试'}])
+  await helper.request().get('/thingspanel/notification-policies/s').expect(200,[{id:'g',name:'运维'}])
+  await helper.request().get('/thingspanel/notification-policies/n').expect(404)
   assert.deepEqual(calls,[
     ['GET','/api/v1/telemetry/datas/current/d1','secret'],
-    ['GET','/api/v1/device/tenant/list','secret']
+    ['GET','/api/v1/device/tenant/list','secret'],
+    ['GET','/api/v1/applications/node-red/notification-policies','secret']
   ])
   await assert.rejects(helper.getNode('s').read('telemetry/datas/current/bad'),{message:'平台 HTTP 401'})
 })
