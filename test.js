@@ -42,7 +42,7 @@ test('实时遥测与设备选择', { timeout: 10000 }, async t => {
 test('托管平台连接和实时上报', {timeout:10000}, async t=>{
   const {WebSocketServer}=require('ws')
   const api=http.createServer((req,res)=>{
-    assert.equal(req.headers['x-api-key'],'node_modules/')
+    assert.equal(req.headers['x-api-key'],'managed-fixture')
     res.end(JSON.stringify({code:200,data:[]}))
   })
   const ws=new WebSocketServer({server:api,path:'/api/v1/telemetry/datas/current/ws'})
@@ -50,7 +50,7 @@ test('托管平台连接和实时上报', {timeout:10000}, async t=>{
   ws.on('connection',client=>{
     peer=client
     client.once('message',frame=>{
-      assert.deepEqual(JSON.parse(frame),{device_id:'d1','x-api-key':'node_modules/'})
+      assert.deepEqual(JSON.parse(frame),{device_id:'d1','x-api-key':'managed-fixture'})
       client.once('message',data=>{
         assert.equal(data.toString(),'ping')
         client.send('pong')
@@ -61,7 +61,11 @@ test('托管平台连接和实时上报', {timeout:10000}, async t=>{
   await new Promise(resolve=>api.listen(0,'127.0.0.1',resolve))
   t.after(()=>{peer?.terminate();ws.close();api.close()})
   process.env.TP_PLATFORM_URL='http://127.0.0.1:'+api.address().port
-  process.env.TP_API_KEY_FILE=__dirname+'/.gitignore'
+  const fs = require('node:fs')
+  const keyFile = require('node:path').join(require('node:os').tmpdir(), 'tp-test-' + require('node:crypto').randomUUID())
+  fs.writeFileSync(keyFile, 'managed-fixture\n', {flag:'wx',mode:0o600})
+  t.after(()=>fs.unlinkSync(keyFile))
+  process.env.TP_API_KEY_FILE=keyFile
   await new Promise(resolve=>helper.startServer(resolve))
   t.after(async ()=>{
     await helper.unload()
