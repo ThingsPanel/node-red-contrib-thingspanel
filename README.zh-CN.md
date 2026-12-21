@@ -30,6 +30,8 @@ examples/property.json 可导入属性读写示例。选择授权设备和实际
 
 ### 通知中心（0.1.3）
 
-导入 examples/notification.json，选择平台，填写后台已授权的测试通知组 ID（最多 128 字）和固定标题（最多 120 字）。先确认通知组只连接本地测试通道，再部署并点击「手动提交」。示例不自动触发。
+导入 examples/notification.json，选择平台，填写后台已授权的测试策略 ID（最多 128 字）和固定标题（最多 120 字）。先确认通知组只连接本地测试通道，再部署并点击「手动提交」。示例不自动触发。
 
 节点将 msg.payload 纯文本（最多 2000 字）和 msg._msgid 事件标识（最多 128 字）连同固定配置提交至 POST /api/v1/applications/node-red/notifications。仅上方输出的 accepted 表示平台已受理，实际送达情况需查询通知中心。下方 invalid_input 表示未提交，unknown 表示未获有效回执，请先核查再操作。节点不自动重试。
+
+在新版社区平台上，节点的「通知组 ID」填写已发布的直接通知策略 ID。参见[高温提醒教程](https://thingspanel.io/zh-Hans/docs/user-guide/tenant-operation-manual/automation/node-red)。

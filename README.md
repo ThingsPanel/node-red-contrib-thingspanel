@@ -28,12 +28,14 @@ npm install --prefix "$HOME/.node-red" "$PWD"
 | 告警与恢复 | Polls recent alarm history. Outages and bursts can cause gaps. |
 | 设备控制 | Submits a command and checks the device result. Check uncertain outcomes before retrying. |
 | 设备属性 | Reads attributes or submits an explicitly authorized write. Verify changes through subsequent reports. |
-| 通知中心 | Sends plain text from msg.payload to a fixed, approved group. Check delivery in Notification Center. |
+| 通知中心 | Sends plain text from msg.payload to an authorized direct notification policy. Check delivery in Notification Center. |
 
-Review [examples](examples/) before deploying. Replace placeholders and select a server. Managed examples require the companion runtime. Start with an isolated test device and a capture-only notification group. The notification node requires a backend with the Node-RED notifications endpoint, an authorized instance key and a published group. Use unique message IDs for distinct events.
+Review [examples](examples/) before deploying. Replace placeholders and select a server. Managed examples require the companion runtime. Start with an isolated test device and a capture-only notification group. The notification node requires a backend with the Node-RED notifications endpoint, an authorized instance key and a published direct notification policy. Use unique message IDs for distinct events.
 
 Secure the editor with authentication, HTTPS and a persistent credentialSecret. Restrict editing to trusted operators and rotate the key when changing destinations. Flows can access runtime secrets.
 
 ## Development
 
 Run `npm ci` then `npm test` in this directory. Tests use local fixtures.
+
+On community builds using notification policies, enter the published direct policy ID in the node’s **通知组 ID** field. See the [temperature alert tutorial](https://thingspanel.io/docs/user-guide/tenant-operation-manual/automation/node-red).
